@@ -589,7 +589,7 @@ export default function DashboardClient({
       {/* Settings Modal */}
       {showConfigModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
-          <div className="bg-white border border-stone-200 rounded-3xl w-full max-w-md p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white border border-stone-200 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
             <h3 className="text-lg font-bold text-stone-900 flex items-center gap-2 mb-2">
               <Settings className="w-5 h-5 text-stone-600" />
               Configure Settings & Names
