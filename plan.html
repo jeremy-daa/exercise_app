@@ -1,0 +1,519 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gym Streak Web App Architecture</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Neutrals (Stone/Sand) base with Gym App Accents (Neon Green, Deep Forest, Crimson) -->
+    <!-- Application Structure Plan: A side-navigation dashboard approach. Chosen because technical architecture (stack, database, logic, files) naturally divides into distinct functional domains. A linear scroll would overwhelm the user. The interactive views (schema explorer, state simulator) allow users to drill into specific technical details without losing context of the overall system. -->
+    <!-- Visualization & Content Choices: 
+         1. Overview -> Stack Chart (Chart.js Polar Area) -> Visualizes system distribution. Interactive hover. -> Chart.js
+         2. Database -> HTML Grid + Detail Panel -> Allows exploring schemas without visual clutter. Click to drill down. -> HTML/JS (NO SVG)
+         3. App Logic -> HTML/CSS Block Simulator -> Demonstrates the Streak Status state machine dynamically. Click actions to change state. -> HTML/JS (NO SVG)
+         4. Directory -> Nested HTML List -> Shows folder hierarchy clearly. Click to expand/collapse. -> HTML/JS (NO SVG)
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 40vh;
+            max-height: 350px;
+        }
+        .nav-active {
+            background-color: #e7e5e4; 
+            border-left: 4px solid #34C759;
+            font-weight: 600;
+        }
+        .schema-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .state-box {
+            transition: all 0.3s ease;
+        }
+        .tree-toggle { cursor: pointer; user-select: none; }
+        .tree-toggle::before { content: '📁 '; }
+        .tree-toggle.open::before { content: '📂 '; }
+        .tree-children { display: none; margin-left: 1.5rem; border-left: 1px solid #d6d3d1; padding-left: 0.5rem; }
+        .tree-children.open { display: block; }
+        .file-icon::before { content: '📄 '; }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 min-h-screen flex flex-col md:flex-row overflow-x-hidden">
+
+    <nav class="w-full md:w-64 bg-stone-100 border-r border-stone-200 flex flex-col md:h-screen sticky top-0 z-10">
+        <div class="p-6">
+            <h1 class="text-xl font-bold text-stone-900 flex items-center gap-2">
+                <span class="text-2xl">🏋️‍♂️</span> Tech Blueprint
+            </h1>
+            <p class="text-xs text-stone-500 mt-1">Gym Streak Web App</p>
+        </div>
+        <div class="flex-1 overflow-y-auto flex flex-col gap-1 px-4 pb-6">
+            <button class="nav-btn nav-active text-left px-4 py-3 rounded-md text-sm transition-colors hover:bg-stone-200" data-target="overview">
+                📊 Architecture Overview
+            </button>
+            <button class="nav-btn text-left px-4 py-3 rounded-md text-sm transition-colors hover:bg-stone-200" data-target="database">
+                🗄️ Database Schema
+            </button>
+            <button class="nav-btn text-left px-4 py-3 rounded-md text-sm transition-colors hover:bg-stone-200" data-target="logic">
+                ⚙️ Core Logic & State
+            </button>
+            <button class="nav-btn text-left px-4 py-3 rounded-md text-sm transition-colors hover:bg-stone-200" data-target="structure">
+                📁 App Directory
+            </button>
+        </div>
+    </nav>
+
+    <main class="flex-1 p-6 md:p-10 lg:p-12 max-w-6xl mx-auto w-full">
+        
+        <section id="overview" class="content-section block animate-fade-in">
+            <header class="mb-8 border-b border-stone-200 pb-4">
+                <h2 class="text-3xl font-bold text-stone-900">Architecture Overview</h2>
+            </header>
+            
+            <p class="mb-6 text-stone-600 leading-relaxed text-lg">
+                This section provides a high-level overview of the Gym Streak Web App's technical foundation. The application is designed as a pure web environment, optimized for mobile responsiveness, leveraging a modern stack to handle user sessions, dynamic monthly goals, and gamified streak tracking without relying on external messaging platforms.
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <h3 class="text-xl font-semibold mb-4 text-stone-800">Technology Stack</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start gap-3">
+                            <span class="text-xl">⚡</span>
+                            <div>
+                                <strong class="block text-stone-900">Framework: Next.js</strong>
+                                <span class="text-sm text-stone-600">App Router, Server Actions, and Route Handlers for seamless frontend/backend integration.</span>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-xl">🍃</span>
+                            <div>
+                                <strong class="block text-stone-900">Database: MongoDB (Mongoose)</strong>
+                                <span class="text-sm text-stone-600">Flexible document structure perfect for handling dynamic monthly configurations.</span>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-xl">🎨</span>
+                            <div>
+                                <strong class="block text-stone-900">Styling: Tailwind CSS</strong>
+                                <span class="text-sm text-stone-600">Custom Dark Forest (#0B1411) & Neon Green (#34C759) aesthetic for the app UI.</span>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-xl">🔐</span>
+                            <div>
+                                <strong class="block text-stone-900">Auth: HTTP-Only Cookies</strong>
+                                <span class="text-sm text-stone-600">Passwordless, selection-based sign-in from a pre-existing list of users.</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <h3 class="text-xl font-semibold mb-4 text-stone-800 text-center">System Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="stackChart"></canvas>
+                    </div>
+                    <p class="text-center text-xs text-stone-500 mt-4">Visual representation of application logic distribution across the stack.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="database" class="content-section hidden animate-fade-in">
+            <header class="mb-8 border-b border-stone-200 pb-4">
+                <h2 class="text-3xl font-bold text-stone-900">Database Schema Explorer</h2>
+            </header>
+            
+            <p class="mb-6 text-stone-600 leading-relaxed text-lg">
+                Explore the MongoDB collections that power the application. This relational-embedded model is highly optimized for fast reads, quick daily updates, and clean pairing between gym partners. Click on any collection card below to view its specific fields and Mongoose schema definitions.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                <div class="md:col-span-4 flex flex-col gap-3">
+                    <button class="schema-card bg-white p-4 rounded-lg border-2 border-[#34C759] text-left transition-all" onclick="showSchema('users', this)">
+                        <h4 class="font-bold text-stone-900 text-lg">Users</h4>
+                        <p class="text-xs text-stone-500 mt-1">Personal state & avatars</p>
+                    </button>
+                    <button class="schema-card bg-white p-4 rounded-lg border border-stone-200 text-left transition-all" onclick="showSchema('groups', this)">
+                        <h4 class="font-bold text-stone-900 text-lg">Groups</h4>
+                        <p class="text-xs text-stone-500 mt-1">Relationship pair & streak state</p>
+                    </button>
+                    <button class="schema-card bg-white p-4 rounded-lg border border-stone-200 text-left transition-all" onclick="showSchema('monthly', this)">
+                        <h4 class="font-bold text-stone-900 text-lg">MonthlyConfig</h4>
+                        <p class="text-xs text-stone-500 mt-1">Dynamic streak requirements</p>
+                    </button>
+                    <button class="schema-card bg-white p-4 rounded-lg border border-stone-200 text-left transition-all" onclick="showSchema('checkins', this)">
+                        <h4 class="font-bold text-stone-900 text-lg">Check-Ins</h4>
+                        <p class="text-xs text-stone-500 mt-1">Raw daily workout logs</p>
+                    </button>
+                </div>
+                
+                <div class="md:col-span-8">
+                    <div id="schema-details" class="bg-stone-800 rounded-xl p-6 shadow-md h-full text-stone-100 font-mono text-sm overflow-x-auto relative">
+                        <div class="absolute top-4 right-4 bg-stone-700 px-3 py-1 rounded text-xs font-sans font-bold text-stone-300 uppercase tracking-widest" id="schema-badge">Collection</div>
+                        <h3 id="schema-title" class="text-xl font-bold text-[#34C759] mb-4 font-sans">UserSchema</h3>
+                        <pre id="schema-code" class="whitespace-pre-wrap leading-relaxed text-stone-300"></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="logic" class="content-section hidden animate-fade-in">
+            <header class="mb-8 border-b border-stone-200 pb-4">
+                <h2 class="text-3xl font-bold text-stone-900">Core Logic & State Machine</h2>
+            </header>
+            
+            <p class="mb-6 text-stone-600 leading-relaxed text-lg">
+                The heart of the application is the Streak State Machine. It manages the grace periods, revives, and strict checking algorithms based on daily or weekly targets. Interact with the simulator below to understand how the system transitions a group's streak status based on user actions and time.
+            </p>
+
+            <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-8 flex flex-col items-center">
+                <h3 class="text-xl font-semibold mb-8 text-stone-800">Streak Status Simulator</h3>
+                
+                <div id="state-display" class="state-box w-64 h-32 rounded-2xl flex flex-col items-center justify-center text-white font-bold text-2xl shadow-lg border-4 border-transparent mb-8 bg-[#34C759]">
+                    ACTIVE
+                    <span class="text-sm font-normal mt-2 opacity-90">Streak is safe</span>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-4 mb-8">
+                    <button onclick="simulateState('miss')" class="px-6 py-3 bg-stone-800 text-white rounded-full font-medium hover:bg-stone-700 transition-colors shadow-sm text-sm">
+                        ⚠️ Miss Check-in Deadline
+                    </button>
+                    <button onclick="simulateState('revive')" class="px-6 py-3 bg-[#E63946] text-white rounded-full font-medium hover:bg-red-600 transition-colors shadow-sm text-sm">
+                        ❤️ Use Manual Revive
+                    </button>
+                    <button onclick="simulateState('timeout')" class="px-6 py-3 bg-stone-300 text-stone-800 rounded-full font-medium hover:bg-stone-400 transition-colors shadow-sm text-sm">
+                        ⏳ Wait 24 Hours
+                    </button>
+                    <button onclick="simulateState('reset')" class="px-6 py-3 bg-stone-100 border border-stone-300 text-stone-600 rounded-full font-medium hover:bg-stone-200 transition-colors shadow-sm text-sm">
+                        🔄 Reset Simulator
+                    </button>
+                </div>
+
+                <div class="w-full max-w-2xl bg-stone-50 p-4 rounded-lg border border-stone-200 text-sm text-stone-600">
+                    <strong class="text-stone-800 block mb-2">System Log:</strong>
+                    <ul id="state-log" class="space-y-1 font-mono text-xs max-h-32 overflow-y-auto">
+                        <li class="text-stone-400">> System initialized. State: ACTIVE.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-stone-100 p-5 rounded-lg border border-stone-200">
+                    <h4 class="font-bold text-stone-800 mb-2">Rule: Daily Target</h4>
+                    <p class="text-sm text-stone-600">Both users must complete a check-in record for `YYYY-MM-DD`. At midnight server time, if either player lacks a log, the group shifts to <code class="bg-stone-200 px-1 rounded">PENDING_BREAK</code>.</p>
+                </div>
+                <div class="bg-stone-100 p-5 rounded-lg border border-stone-200">
+                    <h4 class="font-bold text-stone-800 mb-2">Rule: Weekly Target</h4>
+                    <p class="text-sm text-stone-600">Operates Monday-Sunday. Every Sunday at 23:59:59, the engine queries total check-ins. If either user is below `daysPerWeekRequired`, state shifts to <code class="bg-stone-200 px-1 rounded">PENDING_BREAK</code>.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="structure" class="content-section hidden animate-fade-in">
+            <header class="mb-8 border-b border-stone-200 pb-4">
+                <h2 class="text-3xl font-bold text-stone-900">Next.js App Directory Structure</h2>
+            </header>
+            
+            <p class="mb-6 text-stone-600 leading-relaxed text-lg">
+                This interactive tree visualizes the Next.js App Router setup optimized for this web application. It highlights the separation of client-side user switching, dashboard tracking views, and the state management API endpoints. Click on folders to expand or collapse them.
+            </p>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200 font-mono text-sm overflow-x-auto max-w-3xl mx-auto">
+                <ul class="space-y-2">
+                    <li>
+                        <div class="tree-toggle open font-bold text-stone-800">src/</div>
+                        <ul class="tree-children open space-y-2">
+                            <li>
+                                <div class="tree-toggle open font-bold text-stone-800">app/</div>
+                                <ul class="tree-children open space-y-2">
+                                    <li>
+                                        <div class="tree-toggle open font-bold text-stone-800 text-[#34C759]">api/</div>
+                                        <ul class="tree-children open space-y-2">
+                                            <li>
+                                                <div class="tree-toggle font-bold text-stone-700">auth/</div>
+                                                <ul class="tree-children space-y-1 mt-1 text-stone-600">
+                                                    <li class="file-icon">users/route.ts <span class="text-xs text-stone-400 italic ml-2">// GET pre-existing users</span></li>
+                                                    <li class="file-icon">login/route.ts <span class="text-xs text-stone-400 italic ml-2">// POST active session</span></li>
+                                                    <li class="file-icon">logout/route.ts</li>
+                                                </ul>
+                                            </li>
+                                            <li>
+                                                <div class="tree-toggle font-bold text-stone-700">checkin/</div>
+                                                <ul class="tree-children space-y-1 mt-1 text-stone-600">
+                                                    <li class="file-icon">route.ts <span class="text-xs text-stone-400 italic ml-2">// POST daily log</span></li>
+                                                </ul>
+                                            </li>
+                                            <li>
+                                                <div class="tree-toggle font-bold text-stone-700">config/</div>
+                                                <ul class="tree-children space-y-1 mt-1 text-stone-600">
+                                                    <li class="file-icon">route.ts <span class="text-xs text-stone-400 italic ml-2">// GET/POST monthly targets</span></li>
+                                                </ul>
+                                            </li>
+                                            <li>
+                                                <div class="tree-toggle font-bold text-stone-700">revive/</div>
+                                                <ul class="tree-children space-y-1 mt-1 text-stone-600">
+                                                    <li class="file-icon">route.ts <span class="text-xs text-stone-400 italic ml-2">// POST deduct revive & restore</span></li>
+                                                </ul>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <li>
+                                        <div class="tree-toggle font-bold text-stone-800">login/</div>
+                                        <ul class="tree-children space-y-1 mt-1 text-stone-600">
+                                            <li class="file-icon">page.tsx <span class="text-xs text-stone-400 italic ml-2">// Profile Selection Portal</span></li>
+                                        </ul>
+                                    </li>
+                                    <li>
+                                        <div class="tree-toggle open font-bold text-stone-800">dashboard/</div>
+                                        <ul class="tree-children open space-y-1 mt-1 text-stone-600">
+                                            <li class="file-icon text-stone-800">page.tsx <span class="text-xs text-stone-400 italic ml-2">// Main Game Interface</span></li>
+                                        </ul>
+                                    </li>
+                                    <li class="file-icon text-stone-600">layout.tsx <span class="text-xs text-stone-400 italic ml-2">// Cookie validation wrappers</span></li>
+                                    <li class="file-icon text-stone-600">page.tsx</li>
+                                </ul>
+                            </li>
+                            <li>
+                                <div class="tree-toggle font-bold text-stone-800">components/</div>
+                                <ul class="tree-children space-y-1 mt-1 text-stone-600">
+                                    <li class="file-icon">Dashboard.tsx</li>
+                                    <li class="file-icon">UserSelectCard.tsx</li>
+                                </ul>
+                            </li>
+                            <li>
+                                <div class="tree-toggle font-bold text-stone-800">lib/</div>
+                                <ul class="tree-children space-y-1 mt-1 text-stone-600">
+                                    <li class="file-icon">db.ts <span class="text-xs text-stone-400 italic ml-2">// MongoDB caching util</span></li>
+                                    <li class="file-icon">session.ts <span class="text-xs text-stone-400 italic ml-2">// HTTP-Only cookie helpers</span></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- Navigation Logic ---
+        const navButtons = document.querySelectorAll('.nav-btn');
+        const sections = document.querySelectorAll('.content-section');
+
+        navButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.getAttribute('data-target');
+                
+                // Update buttons
+                navButtons.forEach(b => {
+                    b.classList.remove('nav-active', 'border-l-4', 'border-[#34C759]', 'font-bold');
+                    b.classList.add('font-normal');
+                });
+                btn.classList.add('nav-active');
+
+                // Update sections
+                sections.forEach(sec => {
+                    if (sec.id === targetId) {
+                        sec.classList.remove('hidden');
+                        sec.classList.add('block');
+                    } else {
+                        sec.classList.add('hidden');
+                        sec.classList.remove('block');
+                    }
+                });
+            });
+        });
+
+        // --- Database Schema Logic ---
+        const schemas = {
+            users: {
+                title: 'UserSchema',
+                code: `username: { type: String, required: true, unique: true, index: true },
+displayName: { type: String, required: true, maxlength: 20 },
+avatarType: { type: String, enum: ['preset', 'custom'], default: 'preset' },
+avatarValue: { type: String, required: true },
+groupId: { type: Schema.Types.ObjectId, ref: 'Group', index: true },
+createdAt: { type: Date, default: Date.now }`
+            },
+            groups: {
+                title: 'GroupSchema',
+                code: `name: { type: String, required: true },
+currentStreak: { type: Number, default: 0 },
+highestStreak: { type: Number, default: 0 },
+streakStatus: { 
+  type: String, 
+  enum: ['ACTIVE', 'PENDING_BREAK', 'BROKEN'], 
+  default: 'ACTIVE' 
+},
+pendingBreakDeadline: { type: Date, default: null },
+createdAt: { type: Date, default: Date.now }`
+            },
+            monthly: {
+                title: 'MonthlyConfigSchema',
+                code: `groupId: { type: Schema.Types.ObjectId, ref: 'Group', required: true, index: true },
+yearMonth: { type: String, required: true }, // e.g. "2026-07"
+trackingType: { type: String, enum: ['daily', 'weekly_target'], default: 'daily' },
+daysPerWeekRequired: { type: Number, default: 7 },
+revivesRemaining: { type: Number, default: 3, min: 0, max: 3 },
+createdAt: { type: Date, default: Date.now }
+
+// Compound Index: { groupId: 1, yearMonth: 1 }`
+            },
+            checkins: {
+                title: 'CheckInSchema',
+                code: `userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+groupId: { type: Schema.Types.ObjectId, ref: 'Group', required: true, index: true },
+date: { type: String, required: true }, // ISO 'YYYY-MM-DD'
+createdAt: { type: Date, default: Date.now }
+
+// Unique Index: { userId: 1, date: 1 }`
+            }
+        };
+
+        function showSchema(key, element) {
+            // Update active state on cards
+            document.querySelectorAll('.schema-card').forEach(el => {
+                el.classList.remove('border-2', 'border-[#34C759]');
+                el.classList.add('border', 'border-stone-200');
+            });
+            element.classList.remove('border', 'border-stone-200');
+            element.classList.add('border-2', 'border-[#34C759]');
+
+            // Update content
+            document.getElementById('schema-title').textContent = schemas[key].title;
+            document.getElementById('schema-code').textContent = schemas[key].code;
+        }
+
+        // Initialize Schema View
+        document.getElementById('schema-code').textContent = schemas['users'].code;
+
+        // --- State Machine Simulator Logic ---
+        let appState = 'ACTIVE'; // ACTIVE, PENDING_BREAK, BROKEN
+        const stateDisplay = document.getElementById('state-display');
+        const stateLog = document.getElementById('state-log');
+
+        function addLog(message) {
+            const li = document.createElement('li');
+            li.textContent = `> ${message}`;
+            stateLog.appendChild(li);
+            stateLog.scrollTop = stateLog.scrollHeight;
+        }
+
+        function renderState() {
+            stateDisplay.className = 'state-box w-64 h-32 rounded-2xl flex flex-col items-center justify-center text-white font-bold text-2xl shadow-lg border-4 transition-all duration-300 mx-auto mb-8';
+            
+            if (appState === 'ACTIVE') {
+                stateDisplay.classList.add('bg-[#34C759]', 'border-transparent');
+                stateDisplay.innerHTML = `ACTIVE<span class="text-sm font-normal mt-2 opacity-90">Streak is safe</span>`;
+            } else if (appState === 'PENDING_BREAK') {
+                stateDisplay.classList.add('bg-stone-800', 'border-yellow-500');
+                stateDisplay.innerHTML = `PENDING BREAK<span class="text-sm text-yellow-500 font-normal mt-2">24h Grace Period</span>`;
+            } else if (appState === 'BROKEN') {
+                stateDisplay.classList.add('bg-stone-200', 'text-stone-500', 'border-stone-300');
+                stateDisplay.classList.remove('text-white');
+                stateDisplay.innerHTML = `BROKEN<span class="text-sm font-normal mt-2">Streak reset to 0</span>`;
+            }
+        }
+
+        function simulateState(action) {
+            if (action === 'reset') {
+                appState = 'ACTIVE';
+                stateLog.innerHTML = '<li class="text-stone-400">> System reset. State: ACTIVE.</li>';
+                renderState();
+                return;
+            }
+
+            if (appState === 'ACTIVE') {
+                if (action === 'miss') {
+                    appState = 'PENDING_BREAK';
+                    addLog(`Check-in missed! State shifted to PENDING_BREAK. Deadline set to +24h.`);
+                } else {
+                    addLog(`Action ignored. State is already ACTIVE.`);
+                }
+            } else if (appState === 'PENDING_BREAK') {
+                if (action === 'revive') {
+                    appState = 'ACTIVE';
+                    addLog(`Manual Revive used (revivesRemaining - 1). State restored to ACTIVE.`);
+                } else if (action === 'timeout') {
+                    appState = 'BROKEN';
+                    addLog(`24 hours elapsed. Grace period expired. State shifted to BROKEN. Streak = 0.`);
+                } else if (action === 'miss') {
+                     addLog(`Action ignored. Already in grace period.`);
+                }
+            } else if (appState === 'BROKEN') {
+                addLog(`Action ignored. Streak is BROKEN. Please Reset Simulator.`);
+            }
+            renderState();
+        }
+
+        // --- Directory Tree Logic ---
+        document.querySelectorAll('.tree-toggle').forEach(toggle => {
+            toggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggle.classList.toggle('open');
+                const children = toggle.nextElementSibling;
+                if (children && children.classList.contains('tree-children')) {
+                    children.classList.toggle('open');
+                }
+            });
+        });
+
+        // --- Chart.js Initialization ---
+        const ctx = document.getElementById('stackChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'polarArea',
+            data: {
+                labels: ['Next.js UI & Layout', 'Server API Routes', 'MongoDB / Mongoose', 'Tailwind / Theme'],
+                datasets: [{
+                    data: [35, 25, 25, 15],
+                    backgroundColor: [
+                        'rgba(52, 199, 89, 0.7)',  // Neon Green
+                        'rgba(11, 20, 17, 0.7)',   // Deep Forest
+                        'rgba(230, 57, 70, 0.7)',  // Crimson
+                        'rgba(110, 125, 121, 0.7)' // Inactive Gray
+                    ],
+                    borderColor: '#ffffff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            font: { family: 'Inter', size: 12 },
+                            color: '#44403c' // stone-700
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#1c1917',
+                        padding: 10,
+                        bodyFont: { family: 'Inter' }
+                    }
+                },
+                scales: {
+                    r: {
+                        ticks: { display: false },
+                        grid: { color: 'rgba(0,0,0,0.05)' }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
