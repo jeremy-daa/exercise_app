@@ -7,6 +7,7 @@ export interface IUser extends Document {
   avatarType: 'preset' | 'custom';
   avatarValue: string;
   groupId: mongoose.Types.ObjectId;
+  pin: string | null;
   createdAt: Date;
 }
 
@@ -16,6 +17,7 @@ const UserSchema = new Schema<IUser>({
   avatarType: { type: String, enum: ['preset', 'custom'], default: 'preset' },
   avatarValue: { type: String, required: true },
   groupId: { type: Schema.Types.ObjectId, ref: 'Group', index: true },
+  pin: { type: String, default: null },
   createdAt: { type: Date, default: Date.now }
 });
 
