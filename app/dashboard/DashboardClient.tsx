@@ -72,8 +72,13 @@ export default function DashboardClient({
   
   const [newTrackingType, setNewTrackingType] = useState<'daily' | 'weekly_target'>(config.trackingType);
   const [newDaysRequired, setNewDaysRequired] = useState<number>(config.daysPerWeekRequired);
+  const [tempUsername, setTempUsername] = useState(activeUser.username);
   const [tempDisplayName, setTempDisplayName] = useState(activeUser.displayName);
   const [tempGroupName, setTempGroupName] = useState(group.name);
+  const [showPinChange, setShowPinChange] = useState(false);
+  const [currentPin, setCurrentPin] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [confirmNewPin, setConfirmNewPin] = useState('');
   const [isSavingConfig, setIsSavingConfig] = useState(false);
   
   const router = useRouter();
@@ -163,14 +168,38 @@ export default function DashboardClient({
   const handleSaveConfig = async () => {
     setIsSavingConfig(true);
     try {
-      // 1. Save User and Group name updates
-      if (tempDisplayName !== currentUser.displayName || tempGroupName !== group.name) {
+      const nameChanged = tempUsername !== currentUser.username || tempDisplayName !== currentUser.displayName || tempGroupName !== group.name;
+      const pinChanging = showPinChange && newPin !== '';
+
+      // 1. Save User, Group name, or PIN updates
+      if (nameChanged || pinChanging) {
+        if (pinChanging) {
+          if (!/^\d{6}$/.test(newPin)) {
+            alert('New PIN must be exactly 6 digits.');
+            setIsSavingConfig(false);
+            return;
+          }
+          if (newPin !== confirmNewPin) {
+            alert('New PINs do not match.');
+            setIsSavingConfig(false);
+            return;
+          }
+          if (!currentPin) {
+            alert('Current PIN is required to change PIN.');
+            setIsSavingConfig(false);
+            return;
+          }
+        }
+
         const userRes = await fetch('/api/user', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            username: tempUsername,
             displayName: tempDisplayName,
-            groupName: tempGroupName
+            groupName: tempGroupName,
+            currentPin: pinChanging ? currentPin : undefined,
+            newPin: pinChanging ? newPin : undefined
           })
         });
         const userData = await userRes.json();
@@ -179,8 +208,13 @@ export default function DashboardClient({
           if (userData.group) {
             setGroup(userData.group);
           }
+          // Reset pin change states
+          setCurrentPin('');
+          setNewPin('');
+          setConfirmNewPin('');
+          setShowPinChange(false);
         } else {
-          alert(userData.error || 'Failed to update names');
+          alert(userData.error || 'Failed to update user settings');
           setIsSavingConfig(false);
           return;
         }
@@ -470,8 +504,13 @@ export default function DashboardClient({
                 onClick={() => {
                   setNewTrackingType(config.trackingType);
                   setNewDaysRequired(config.daysPerWeekRequired);
+                  setTempUsername(currentUser.username);
                   setTempDisplayName(currentUser.displayName);
                   setTempGroupName(group.name);
+                  setShowPinChange(false);
+                  setCurrentPin('');
+                  setNewPin('');
+                  setConfirmNewPin('');
                   setShowConfigModal(true);
                 }}
                 className="text-xs font-bold text-stone-500 hover:text-stone-800 bg-stone-50 hover:bg-stone-100 border border-stone-200 rounded-lg px-2.5 py-1.5 transition-colors cursor-pointer"
@@ -563,6 +602,16 @@ export default function DashboardClient({
               {/* Profile & Group Name Inputs */}
               <div className="space-y-3.5 border-b border-stone-100 pb-4">
                 <div className="space-y-1">
+                  <label className="text-xs font-bold text-stone-500 uppercase">Username</label>
+                  <input
+                    type="text"
+                    value={tempUsername}
+                    onChange={(e) => setTempUsername(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 focus:border-[#34C759] focus:bg-white rounded-xl text-sm focus:outline-none transition-colors"
+                    placeholder="e.g. alice"
+                  />
+                </div>
+                <div className="space-y-1">
                   <label className="text-xs font-bold text-stone-500 uppercase">Your Display Name</label>
                   <input
                     type="text"
@@ -583,6 +632,62 @@ export default function DashboardClient({
                     placeholder="e.g. Gym Partners Duo"
                   />
                 </div>
+
+                {/* Change PIN toggle button */}
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowPinChange(!showPinChange)}
+                    className="text-xs font-bold text-stone-500 hover:text-stone-800 flex items-center gap-1 hover:underline cursor-pointer"
+                  >
+                    {showPinChange ? '🔑 Cancel PIN Change' : '🔑 Change Profile PIN'}
+                  </button>
+                </div>
+
+                {/* Collapsible PIN fields */}
+                {showPinChange && (
+                  <div className="mt-3.5 space-y-3 pt-3.5 border-t border-stone-100 animate-in slide-in-from-top-2 duration-200">
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Current 6-Digit PIN</label>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={6}
+                        value={currentPin}
+                        onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, ''))}
+                        className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 focus:border-[#34C759] focus:bg-white rounded-xl text-sm focus:outline-none transition-colors"
+                        placeholder="******"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-stone-500 uppercase tracking-wider">New 6-Digit PIN</label>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={6}
+                        value={newPin}
+                        onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
+                        className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 focus:border-[#34C759] focus:bg-white rounded-xl text-sm focus:outline-none transition-colors"
+                        placeholder="******"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Confirm New PIN</label>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={6}
+                        value={confirmNewPin}
+                        onChange={(e) => setConfirmNewPin(e.target.value.replace(/\D/g, ''))}
+                        className="w-full px-3.5 py-2 bg-stone-50 border border-stone-200 focus:border-[#34C759] focus:bg-white rounded-xl text-sm focus:outline-none transition-colors"
+                        placeholder="******"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Type Switch */}
